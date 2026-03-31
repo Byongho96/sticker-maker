@@ -1,0 +1,155 @@
+export function clamp(value, min, max) {
+    return Math.max(min, Math.min(max, value));
+}
+
+export function hexToRgb(hex) {
+    const value = parseInt(hex.slice(1), 16);
+    return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
+}
+
+export function revokeObjectUrl(url) {
+    if (url) {
+        URL.revokeObjectURL(url);
+    }
+}
+
+export function setCanvasPixels(canvas, pixels, width, height) {
+    canvas.width = width;
+    canvas.height = height;
+    canvas.getContext('2d').putImageData(new ImageData(pixels, width, height), 0, 0);
+}
+
+export function canvasToBlob(canvas, type = 'image/png') {
+    return new Promise((resolve, reject) => {
+        canvas.toBlob((blob) => {
+            if (blob) {
+                resolve(blob);
+                return;
+            }
+
+            reject(new Error('Canvas blob 생성에 실패했습니다.'));
+        }, type);
+    });
+}
+
+export function getBaseName(fileName) {
+    return fileName.replace(/\.[^.]+$/, '');
+}
+
+export function loadFileAsImage(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+
+        reader.onload = () => {
+            const image = new Image();
+            image.onload = () => resolve(image);
+            image.onerror = () => reject(new Error('이미지를 읽을 수 없습니다.'));
+            image.src = reader.result;
+        };
+
+        reader.onerror = () => reject(new Error('파일을 읽을 수 없습니다.'));
+        reader.readAsDataURL(file);
+    });
+}
+
+export function resizeImageToLimit(image, maxDimension) {
+    let width = image.naturalWidth;
+    let height = image.naturalHeight;
+    let scaled = false;
+
+    if (width > maxDimension || height > maxDimension) {
+        const ratio = Math.min(maxDimension / width, maxDimension / height);
+        width = Math.round(width * ratio);
+        height = Math.round(height * ratio);
+        scaled = true;
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d');
+    context.drawImage(image, 0, 0, width, height);
+
+    return {
+        canvas,
+        pixels: context.getImageData(0, 0, width, height).data.slice(),
+        width,
+        height,
+        scaled,
+    };
+}
+
+export function getCanvasPoint(event, canvas) {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+
+    return {
+        x: Math.round((event.clientX - rect.left) * scaleX),
+        y: Math.round((event.clientY - rect.top) * scaleY),
+    };
+}
+
+export function setHidden(element, hidden) {
+    element.classList.toggle('hidden', hidden);
+}
+
+export function disposeTensorLike(value) {
+    if (!value) {
+        return;
+    }
+
+    if (typeof value.dispose === 'function') {
+        value.dispose();
+        return;
+    }
+
+    if (Array.isArray(value)) {
+        value.forEach(disposeTensorLike);
+        return;
+    }
+
+    if (typeof value === 'object') {
+        Object.values(value).forEach(disposeTensorLike);
+    }
+}
+
+export function resizePixelsToLimit(pixels, width, height, maxDimension) {
+    let nextWidth = width;
+    let nextHeight = height;
+    let scaled = false;
+
+    if (nextWidth > maxDimension || nextHeight > maxDimension) {
+        const ratio = Math.min(maxDimension / nextWidth, maxDimension / nextHeight);
+        nextWidth = Math.round(nextWidth * ratio);
+        nextHeight = Math.round(nextHeight * ratio);
+        scaled = true;
+    }
+
+    const srcCanvas = document.createElement('canvas');
+    srcCanvas.width = width;
+    srcCanvas.height = height;
+    srcCanvas.getContext('2d').putImageData(new ImageData(pixels, width, height), 0, 0);
+
+    if (!scaled) {
+        return {
+            pixels: pixels.slice(),
+            width,
+            height,
+            scaled: false,
+        };
+    }
+
+    const dstCanvas = document.createElement('canvas');
+    dstCanvas.width = nextWidth;
+    dstCanvas.height = nextHeight;
+    const dstContext = dstCanvas.getContext('2d');
+    dstContext.drawImage(srcCanvas, 0, 0, nextWidth, nextHeight);
+
+    return {
+        pixels: dstContext.getImageData(0, 0, nextWidth, nextHeight).data.slice(),
+        width: nextWidth,
+        height: nextHeight,
+        scaled: true,
+    };
+}

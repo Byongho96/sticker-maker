@@ -1,0 +1,9 @@
+{
+  "name": "Sticker Maker",
+  "short_name": "Sticker Maker",
+  "description": "Browser-based sticker cutout and outline generator.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f5f7fa",
+  "theme_color": "#3b82f6"
+}

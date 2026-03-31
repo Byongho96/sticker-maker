@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sticker Maker</title>
+    <meta name="description" content="Sticker Maker is a browser-based tool for fast background removal and outline creation with drag-and-drop image editing.">
+    <meta name="robots" content="index, follow">
+    <meta name="theme-color" content="#3b82f6">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Sticker Maker">
+    <meta property="og:description" content="Create transparent cutouts and sticker-style outlines directly in the browser.">
+    <meta property="og:image" content="https://example.com/og-image.png">
+    <meta property="og:url" content="https://example.com/">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Sticker Maker">
+    <meta name="twitter:description" content="Create transparent cutouts and sticker-style outlines directly in the browser.">
+    <link rel="canonical" href="https://example.com/">
+    <link rel="manifest" href="site.webmanifest">
+    <link rel="robots" href="robots.txt">
+    <link rel="stylesheet" href="styles/base.css">
+    <link rel="stylesheet" href="styles/components.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Sticker Maker</h1>
+
+        <!-- Mode Selection -->
+        <div class="card" id="modeCard">
+            <div class="mode-tabs">
+                <button class="mode-tab active" data-mode="segment" id="segmentTab">누끼 따기</button>
+                <button class="mode-tab" data-mode="stroke" id="strokeTab">테두리 추가</button>
+            </div>
+        </div>
+
+        <!-- Upload -->
+        <div class="card" id="uploadCard">
+            <div id="dropZone" class="drop-zone">
+                <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24"
+                     fill="none" stroke="currentColor" stroke-width="1.5"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="17 8 12 3 7 8"/>
+                    <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+                <p>이미지를 드래그하거나 클릭하여 업로드</p>
+                <span class="hint">PNG, JPG, WebP 등 (최대 4096px)</span>
+            </div>
+            <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden>
+            <div id="imageInfo" class="image-info hidden">
+                <img id="originalThumb" class="thumb" alt="thumbnail">
+                <div class="details">
+                    <span id="fileName" class="filename"></span>
+                    <span id="dimensions" class="dims"></span>
+                </div>
+                <button id="removeBtn" class="remove-btn" title="제거">✕</button>
+            </div>
+            <p class="privacy-note">
+                모든 처리는 브라우저(클라이언트) 내부에서만 수행되며, 이미지 데이터는 서버로 전송되지 않습니다.
+            </p>
+        </div>
+
+        <!-- Stroke Controls -->
+        <div class="card hidden" id="strokeCard">
+            <div class="controls">
+                <div class="control-group">
+                    <label>테두리 색상</label>
+                    <div class="color-wrapper">
+                        <input type="color" id="strokeColor" value="#ffffff">
+                        <span id="colorHex" class="color-hex">#FFFFFF</span>
+                    </div>
+                </div>
+                <div class="control-group flex-1">
+                    <label>테두리 굵기</label>
+                    <div class="width-wrapper">
+                        <input type="range" id="strokeRange" min="1" max="200" value="10">
+                        <input type="number" id="strokeNum" min="1" max="200" value="10">
+                        <span class="px-label">px</span>
+                    </div>
+                </div>
+                <div class="control-group">
+                    <label>&nbsp;</label>
+                    <button id="applyBtn" class="btn-primary">적용</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Segment Controls -->
+        <div class="card hidden" id="segmentCard">
+            <div id="segmentStatus">
+                <div class="segment-status-row">
+                    <span id="segmentStatusIcon" class="status-icon">&#x23F3;</span>
+                    <span id="segmentStatusText">모델 로드 대기 중</span>
+                </div>
+                <div class="progress-bar hidden" id="samProgressBar">
+                    <div class="progress-fill" id="samProgressFill"></div>
+                </div>
+            </div>
+            <div class="segment-interactive hidden" id="segmentInteractive">
+                <p class="segment-hint">
+                    <kbd>클릭</kbd> 객체 선택 &nbsp;
+                    <kbd>Shift+클릭</kbd> 영역 추가 &nbsp;
+                    <kbd>Ctrl+클릭</kbd> 영역 제외
+                </p>
+                <div class="segment-actions">
+                    <button id="resetPointsBtn" class="btn-secondary">초기화</button>
+                    <button id="applySegmentBtn" class="btn-primary" disabled>적용</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Result -->
+        <div class="card hidden" id="resultCard">
+            <div class="canvas-wrapper">
+                <div class="canvas-stack">
+                    <canvas id="resultCanvas"></canvas>
+                    <canvas id="overlayCanvas" class="hidden"></canvas>
+                </div>
+            </div>
+            <div class="result-meta">
+                <span id="processTime"></span>
+                <span id="resultDims"></span>
+            </div>
+            <button id="downloadBtn" class="btn-primary btn-download" disabled>다운로드</button>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay hidden">
+        <div class="spinner"></div>
+        <p id="loadingText">처리 중...</p>
+    </div>
+
+    <script type="application/ld+json">
+        {
+            "@context": "https://schema.org",
+            "@type": "WebApplication",
+            "name": "Sticker Maker",
+            "applicationCategory": "MultimediaApplication",
+            "operatingSystem": "Any",
+            "description": "Browser-based sticker cutout and outline generator with background removal and stroke controls.",
+            "url": "https://example.com/"
+        }
+    </script>
+    <script type="module" src="src/app.js"></script>
+</body>
+</html>
