@@ -16,6 +16,11 @@ export const state = {
         downloadUrl: null,
     },
     strokeWorker: null,
+    strokeBase: {
+        pixels: null,
+        width: 0,
+        height: 0,
+    },
     segment: {
         transformersLib: null,
         model: null,

@@ -114,6 +114,68 @@ export function disposeTensorLike(value) {
     }
 }
 
+export function cropPixelsToContent(pixels, width, height) {
+    let minX = width;
+    let minY = height;
+    let maxX = -1;
+    let maxY = -1;
+
+    for (let y = 0; y < height; y += 1) {
+        for (let x = 0; x < width; x += 1) {
+            const alpha = pixels[(y * width + x) * 4 + 3];
+            if (alpha === 0) {
+                continue;
+            }
+
+            if (x < minX) minX = x;
+            if (y < minY) minY = y;
+            if (x > maxX) maxX = x;
+            if (y > maxY) maxY = y;
+        }
+    }
+
+    if (maxX === -1 || maxY === -1) {
+        return {
+            pixels: pixels.slice(),
+            width,
+            height,
+            cropped: false,
+        };
+    }
+
+    const croppedWidth = maxX - minX + 1;
+    const croppedHeight = maxY - minY + 1;
+
+    if (croppedWidth === width && croppedHeight === height) {
+        return {
+            pixels: pixels.slice(),
+            width,
+            height,
+            cropped: false,
+        };
+    }
+
+    const croppedPixels = new Uint8ClampedArray(croppedWidth * croppedHeight * 4);
+
+    for (let y = 0; y < croppedHeight; y += 1) {
+        for (let x = 0; x < croppedWidth; x += 1) {
+            const srcIndex = ((minY + y) * width + (minX + x)) * 4;
+            const dstIndex = (y * croppedWidth + x) * 4;
+            croppedPixels[dstIndex] = pixels[srcIndex];
+            croppedPixels[dstIndex + 1] = pixels[srcIndex + 1];
+            croppedPixels[dstIndex + 2] = pixels[srcIndex + 2];
+            croppedPixels[dstIndex + 3] = pixels[srcIndex + 3];
+        }
+    }
+
+    return {
+        pixels: croppedPixels,
+        width: croppedWidth,
+        height: croppedHeight,
+        cropped: true,
+    };
+}
+
 export function resizePixelsToLimit(pixels, width, height, maxDimension) {
     let nextWidth = width;
     let nextHeight = height;

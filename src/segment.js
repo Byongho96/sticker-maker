@@ -4,6 +4,7 @@ import { dom } from './dom.js';
 import { state } from './state.js';
 import {
     canvasToBlob,
+    cropPixelsToContent,
     disposeTensorLike,
     getCanvasPoint,
     resizePixelsToLimit,
@@ -310,7 +311,8 @@ export async function applySegment() {
         result[offset + 3] = state.source.pixels[offset + 3];
     }
 
-    const normalized = resizePixelsToLimit(result, state.source.width, state.source.height, MAX_DIMENSION);
+    const cropped = cropPixelsToContent(result, state.source.width, state.source.height);
+    const normalized = resizePixelsToLimit(cropped.pixels, cropped.width, cropped.height, MAX_DIMENSION);
     const normalizedPixels = new Uint8ClampedArray(normalized.pixels);
 
     dom.overlayCanvas.classList.add('hidden');

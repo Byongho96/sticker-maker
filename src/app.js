@@ -2,7 +2,7 @@ import { MAX_DIMENSION } from './config.js';
 import { dom } from './dom.js';
 import { state } from './state.js';
 import { activateSegmentMode, applySegment, disposeSegmentState, handleSegmentCanvasClick, resetSegmentForNewImage, resetSegmentPrompts } from './segment.js';
-import { applyStroke, cleanupStrokeWorker } from './stroke.js';
+import { applyStroke, cleanupStrokeWorker, resetStrokeBase, setStrokeBaseFromSource } from './stroke.js';
 import { clamp, getBaseName, loadFileAsImage, resizeImageToLimit, revokeObjectUrl, setHidden } from './utils.js';
 import { hideLoading, refreshSourceInfo, resetWorkspaceUI, setModeUI, syncStrokeInputs, showLoadedImage } from './ui.js';
 
@@ -83,6 +83,7 @@ function attachUiEvents() {
 }
 
 async function switchMode(mode) {
+    const previousMode = state.currentMode;
     state.currentMode = mode;
     setModeUI(mode);
 
@@ -95,6 +96,10 @@ async function switchMode(mode) {
     if (mode === 'segment') {
         await activateSegmentMode();
         return;
+    }
+
+    if (mode === 'stroke' && (previousMode !== 'stroke' || !state.strokeBase.pixels)) {
+        setStrokeBaseFromSource();
     }
 
     setHidden(dom.overlayCanvas, true);
@@ -111,6 +116,7 @@ async function handleFile(file) {
         const resized = resizeImageToLimit(image, MAX_DIMENSION);
 
         cleanupStrokeWorker();
+        resetStrokeBase();
         resetSegmentForNewImage();
         revokeObjectUrl(state.source.downloadUrl);
 
@@ -159,6 +165,7 @@ function downloadResult() {
 
 function resetAll() {
     cleanupStrokeWorker();
+    resetStrokeBase();
     disposeSegmentState();
     revokeObjectUrl(state.source.downloadUrl);
 

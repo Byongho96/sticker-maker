@@ -2,7 +2,7 @@ import { dom } from './dom.js';
 import { MAX_DIMENSION } from './config.js';
 import { state } from './state.js';
 import { resetSegmentForNewImage } from './segment.js';
-import { hexToRgb, resizePixelsToLimit, revokeObjectUrl, setCanvasPixels, canvasToBlob } from './utils.js';
+import { cropPixelsToContent, hexToRgb, resizePixelsToLimit, revokeObjectUrl, setCanvasPixels, canvasToBlob } from './utils.js';
 import { hideLoading, setResultMeta, showLoading } from './ui.js';
 
 function createStrokeWorker() {
@@ -85,8 +85,28 @@ self.onmessage=function(event){
     return worker;
 }
 
-export async function applyStroke() {
+export function setStrokeBaseFromSource() {
     if (!state.source.pixels) {
+        return;
+    }
+
+    state.strokeBase.pixels = state.source.pixels.slice();
+    state.strokeBase.width = state.source.width;
+    state.strokeBase.height = state.source.height;
+}
+
+export function resetStrokeBase() {
+    state.strokeBase.pixels = null;
+    state.strokeBase.width = 0;
+    state.strokeBase.height = 0;
+}
+
+export async function applyStroke() {
+    const basePixels = state.strokeBase.pixels || state.source.pixels;
+    const baseWidth = state.strokeBase.width || state.source.width;
+    const baseHeight = state.strokeBase.height || state.source.height;
+
+    if (!basePixels) {
         return;
     }
 
@@ -107,7 +127,8 @@ export async function applyStroke() {
     state.strokeWorker.onmessage = async (event) => {
         const { rgba, width, height } = event.data;
         const rawPixels = new Uint8ClampedArray(rgba);
-        const normalized = resizePixelsToLimit(rawPixels, width, height, MAX_DIMENSION);
+        const cropped = cropPixelsToContent(rawPixels, width, height);
+        const normalized = resizePixelsToLimit(cropped.pixels, cropped.width, cropped.height, MAX_DIMENSION);
         const pixels = new Uint8ClampedArray(normalized.pixels);
         const elapsed = performance.now() - startedAt;
 
@@ -138,11 +159,11 @@ export async function applyStroke() {
         alert('테두리 처리 중 오류가 발생했습니다.');
     };
 
-    const buffer = state.source.pixels.buffer.slice(0);
+    const buffer = basePixels.buffer.slice(0);
     state.strokeWorker.postMessage({
         rgba: buffer,
-        width: state.source.width,
-        height: state.source.height,
+        width: baseWidth,
+        height: baseHeight,
         strokeWidth,
         strokeR,
         strokeG,
