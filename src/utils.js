@@ -114,7 +114,9 @@ export function disposeTensorLike(value) {
     }
 }
 
-export function cropPixelsToContent(pixels, width, height) {
+export function cropPixelsToContent(pixels, width, height, padding = 0, alphaThreshold = 1) {
+    const safePadding = Math.max(0, Math.floor(padding));
+    const safeAlphaThreshold = Math.max(0, Math.min(255, Math.floor(alphaThreshold)));
     let minX = width;
     let minY = height;
     let maxX = -1;
@@ -123,7 +125,7 @@ export function cropPixelsToContent(pixels, width, height) {
     for (let y = 0; y < height; y += 1) {
         for (let x = 0; x < width; x += 1) {
             const alpha = pixels[(y * width + x) * 4 + 3];
-            if (alpha === 0) {
+            if (alpha < safeAlphaThreshold) {
                 continue;
             }
 
@@ -142,6 +144,11 @@ export function cropPixelsToContent(pixels, width, height) {
             cropped: false,
         };
     }
+
+    minX = Math.max(0, minX - safePadding);
+    minY = Math.max(0, minY - safePadding);
+    maxX = Math.min(width - 1, maxX + safePadding);
+    maxY = Math.min(height - 1, maxY + safePadding);
 
     const croppedWidth = maxX - minX + 1;
     const croppedHeight = maxY - minY + 1;

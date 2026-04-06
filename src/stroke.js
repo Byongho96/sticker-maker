@@ -40,7 +40,9 @@ function edt2d(grid,w,h){
 self.onmessage=function(event){
     const { rgba, width, height, strokeWidth, strokeR, strokeG, strokeB } = event.data;
     const src=new Uint8ClampedArray(rgba);
-    const pad=strokeWidth;
+    const alphaThreshold=16;
+    const extraPad=Math.max(8,Math.ceil(strokeWidth*.5));
+    const pad=strokeWidth+extraPad;
     const pw=width+2*pad, ph=height+2*pad;
     const total=pw*ph;
     const INF=(pw+ph)*(pw+ph);
@@ -49,7 +51,7 @@ self.onmessage=function(event){
     for(let y=0;y<height;y++){
         const sr=y*width, dr=(y+pad)*pw+pad;
         for(let x=0;x<width;x++){
-            if(src[(sr+x)*4+3]>0)grid[dr+x]=0;
+            if(src[(sr+x)*4+3]>=alphaThreshold)grid[dr+x]=0;
         }
     }
     edt2d(grid,pw,ph);
@@ -111,6 +113,7 @@ export async function applyStroke() {
     }
 
     const strokeWidth = Number(dom.strokeNum.value);
+    const extraPadding = Math.max(8, Math.ceil(strokeWidth * 0.5));
     const [strokeR, strokeG, strokeB] = hexToRgb(dom.strokeColor.value);
     const startedAt = performance.now();
 
@@ -127,7 +130,7 @@ export async function applyStroke() {
     state.strokeWorker.onmessage = async (event) => {
         const { rgba, width, height } = event.data;
         const rawPixels = new Uint8ClampedArray(rgba);
-        const cropped = cropPixelsToContent(rawPixels, width, height);
+        const cropped = cropPixelsToContent(rawPixels, width, height, extraPadding, 16);
         const normalized = resizePixelsToLimit(cropped.pixels, cropped.width, cropped.height, MAX_DIMENSION);
         const pixels = new Uint8ClampedArray(normalized.pixels);
         const elapsed = performance.now() - startedAt;
